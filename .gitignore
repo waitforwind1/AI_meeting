@@ -1,0 +1,20 @@
+# 虚拟环境与构建产物
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+
+# 运行数据（录音、纪要、日志）
+data/
+models/
+
+# 本地测试素材
+_bench/
+_bench*
+
+# 编辑器
+.idea/
+.vscode/
+*.log

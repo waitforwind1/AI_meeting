@@ -1,0 +1,1 @@
+"""UI package: main window, dialogs and widgets."""

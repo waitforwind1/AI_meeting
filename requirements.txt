@@ -1,0 +1,13 @@
+# 运行时依赖（Python 3.10+，Windows 10/11）
+faster-whisper==1.2.1
+ctranslate2==4.9.3
+tokenizers==0.23.3
+huggingface_hub>=0.30
+onnxruntime==1.32.0
+av==14.0.0
+numpy>=2.0
+sounddevice==0.5.6
+SoundCard==0.4.6
+jieba==0.42.1
+opencc-python-reimplemented>=0.1.7
+pillow>=10.0
