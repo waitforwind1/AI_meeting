@@ -127,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File tools\create_shortcut.ps1 `
 - **删除安全**：删除会议只移动到 `data/trash/`，不会立刻销毁音频。
 - **进度与取消**：转写、模型下载、AI 精炼都有进度窗口与取消按钮。
 - **性能**：i5-1135G7（4 核）实测 base 模型 RTF≈0.1、small≈0.2（即 1 小时会议约 6-12 分钟转完）；实时字幕每 1-2 秒一个片段，仅预览用。
-- **界面**：Tkinter + 自绘圆角控件，深色/浅色主题，字体自动选择「Microsoft YaHei UI」。
+- **界面**：Tkinter + 自绘圆角控件，深色/浅色主题，字体自动选择「Microsoft YaHei UI」；按 DPI 缩放（100%/125%/150% 均按比例调整间距与控件尺寸，高分屏不模糊、不挤压）。
 - **可维护性**：核心逻辑（audio/asr/minutes/store）与 UI 完全解耦，可无 GUI 使用（`appmeeting/cli.py`）。
 
 ## 目录结构
@@ -148,11 +148,14 @@ AI_meeting/
 ├─ tools/
 │  ├─ make_icon.py           # 从原图生成 app.ico / logo png
 │  ├─ create_shortcut.ps1    # 创建带图标的桌面快捷方式
+│  ├─ capture.ps1            # 窗口截图（验证界面用）
 │  ├─ seed_demo.py           # 生成演示数据
-│  └─ test_record.py         # 录音链路自测（回环/麦克风/混音）
+│  ├─ smoke_minutes.py       # 只用已有逐字稿验证纪要算法
+│  ├─ test_record.py         # 录音链路自测（回环/麦克风/混音）
+│  └─ test_flow.py           # GUI 全流程测试（录音→转写→纪要）
 ├─ tests/                    # 28 个单元测试
 ├─ build.ps1                 # PyInstaller 打包 + 数据目录链接 + 快捷方式
-└─ assets/                   # 图标与 logo
+└─ assets/                   # 图标、logo、自检音频
 ```
 
 ## 数据与配置
@@ -201,10 +204,19 @@ data/
 ## 测试
 
 ```powershell
+# 单元测试（28 个用例，秒级完成）
 .venv\Scripts\python -m unittest discover -s tests -v
+
+# 自检：本机跑通「解码 → 模型 → 转写 → 纪要 → 落盘」全链路
+.venv\Scripts\python main.py --selftest
+# 打包后的客户端同样可以自检（结果写入 data/selftest/result.json 与日志）
+dist\AI会议纪要\AI会议纪要.exe --selftest
+
+# 端到端录音链路（会播放 8 秒测试音频并用系统声音回环录制，再转写）
+.venv\Scripts\python tools\test_flow.py 8
 ```
 
-覆盖：简繁转换与标点规整、相对日期换算、负责人/截止时间抽取、纪要分析（决议/需求过滤/待办/发言分布）、LLM JSON 归一化、WAV 读写与断头修复、会议存储与搜索、导出、崩溃恢复、文件名清洗。
+覆盖范围：简繁转换与标点规整、相对日期换算、负责人/截止时间抽取、纪要分析（决议/需求过滤/待办/发言分布）、LLM JSON 归一化、WAV 读写与断头修复、会议存储与搜索、导出、崩溃恢复、文件名清洗，以及真实录音 → 转写 → 纪要的 GUI 流程。
 
 ## 打包与发布
 
@@ -221,6 +233,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Clean -Shortcut
 - **麦克风打不开**：Windows 设置 → 隐私和安全性 → 麦克风，允许桌面应用访问；或换一个输入设备。
 - **人名识别不准**：在「新建会议」里填写参会人（逗号分隔），既作为解码提示，也会对结果做纠错。
 - **想更准/更快**：small 是默认平衡点；追求准确率可用 medium（会后批量跑），追求速度可用 base。
+- **高分屏字体变大/界面拥挤**：程序会按系统 DPI 自动缩放控件尺寸；若仍不合适，可在系统「显示设置」调整缩放后再启动。
 - **转到一半没结果**：转写支持取消，取消后会议标记为「已中断」，音频仍在，可随时「重新转写」。
 
 ## 路线图

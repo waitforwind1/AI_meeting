@@ -1,4 +1,4 @@
-﻿"""Main window: meeting list, recording workflow, transcription and minutes."""
+"""Main window: meeting list, recording workflow, transcription and minutes."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from ..store import STATUS_LABELS, Store
 from .detail_view import DetailView
 from .record_dialog import RecordDialog
 from .settings_dialog import SettingsDialog
-from .theme import Theme
+from .theme import Theme, logical_screen, px
 from .widgets import Chip, PlaceholderEntry, RoundButton, ScrollFrame, separator
 
 
@@ -41,19 +41,19 @@ class ProgressDialog(tk.Toplevel):
         self.resizable(False, False)
         self.transient(app.root)
         self.cancelled = threading.Event()
-        frame = tk.Frame(self, bg=t["panel"], padx=24, pady=20)
+        frame = tk.Frame(self, bg=t["panel"], padx=px(24), pady=px(20))
         frame.pack(fill="both", expand=True)
         self.title_label = tk.Label(frame, text=title, bg=t["panel"], fg=t["text"], font=t.font(13, True), anchor="w")
         self.title_label.pack(fill="x")
         self.message_label = tk.Label(frame, text=message, bg=t["panel"], fg=t["muted"], font=t.font(10),
-                                      anchor="w", justify="left", wraplength=400)
-        self.message_label.pack(fill="x", pady=(8, 14))
+                                      anchor="w", justify="left", wraplength=px(400))
+        self.message_label.pack(fill="x", pady=(px(8), px(14)))
         from tkinter import ttk
 
-        self.bar = ttk.Progressbar(frame, orient="horizontal", length=420, mode="determinate", maximum=100)
+        self.bar = ttk.Progressbar(frame, orient="horizontal", length=px(420), mode="determinate", maximum=100)
         self.bar.pack(fill="x")
         self.buttons = tk.Frame(frame, bg=t["panel"])
-        self.buttons.pack(fill="x", pady=(16, 0))
+        self.buttons.pack(fill="x", pady=(px(16), 0))
         if cancellable:
             RoundButton(self.buttons, t, "取消", self._cancel, kind="ghost", height=32, font_size=9).pack(side="right")
         self.wait_visibility()
@@ -98,9 +98,9 @@ class MeetingRow(tk.Frame):
         self.meta = meta
         self.bg = bg
         self.on_click = on_click
-        accent = tk.Frame(self, bg=t["accent"] if selected else bg, width=3)
+        accent = tk.Frame(self, bg=t["accent"] if selected else bg, width=px(3))
         accent.pack(side="left", fill="y")
-        body = tk.Frame(self, bg=bg, padx=12, pady=10)
+        body = tk.Frame(self, bg=bg, padx=px(12), pady=px(10))
         body.pack(side="left", fill="both", expand=True)
 
         top = tk.Frame(body, bg=bg)
@@ -121,7 +121,7 @@ class MeetingRow(tk.Frame):
         if summary:
             line = summary[:52] + ("…" if len(summary) > 52 else "")
             tk.Label(body, text=line, bg=bg, fg=t["muted"], font=t.font(9), anchor="w", justify="left",
-                     wraplength=250).pack(fill="x", pady=(4, 0))
+                     wraplength=px(250)).pack(fill="x", pady=(px(4), 0))
 
         counts = []
         if meta.get("decision_count"):
@@ -186,10 +186,14 @@ class MeetingApp:
 
         root.title(f"{APP_NAME} · {APP_NAME_EN}")
         root.configure(bg=self.theme["bg"])
-        root.minsize(1040, 620)
-        width = min(1200, root.winfo_screenwidth() - 40)
-        height = min(700, root.winfo_screenheight() - 80)
-        root.geometry(f"{width}x{height}+{max(0, (root.winfo_screenwidth() - width) // 2)}+{max(0, (root.winfo_screenheight() - height) // 2)}")
+        root.minsize(px(960), px(580))
+        screen_w, screen_h = logical_screen(root)
+        design_w = min(1180, screen_w - 40)
+        design_h = min(680, screen_h - 60)
+        width, height = px(design_w), px(design_h)
+        x = px(max(0, (screen_w - design_w) // 2))
+        y = px(max(0, (screen_h - design_h) // 2))
+        root.geometry(f"{width}x{height}+{x}+{y}")
         self._set_icon()
         self.theme.apply_ttk(root)
 
@@ -206,98 +210,113 @@ class MeetingApp:
             except tk.TclError:
                 pass
         self.logo_image = None
+        self.logo_big = None
         png = ASSETS / "logo_header.png"
         if not png.exists():
             png = ASSETS / "logo_small.png"
-        if png.exists():
+        big = ASSETS / "logo.png"
+        try:
+            from PIL import Image, ImageTk
+
+            if png.exists():
+                source = Image.open(png)
+                self.logo_image = ImageTk.PhotoImage(source.resize((px(44), px(44)), Image.LANCZOS))
+            if big.exists():
+                source = Image.open(big)
+                self.logo_big = ImageTk.PhotoImage(source.resize((px(96), px(96)), Image.LANCZOS))
+        except Exception:
             try:
-                self.logo_image = tk.PhotoImage(file=str(png))
+                if png.exists():
+                    self.logo_image = tk.PhotoImage(file=str(png))
             except tk.TclError:
                 self.logo_image = None
 
     def _build(self) -> None:
         t = self.theme
-        header = tk.Frame(self.root, bg=t["panel"], height=62)
+        header = tk.Frame(self.root, bg=t["panel"], height=px(62))
         header.pack(fill="x")
         header.pack_propagate(False)
         left = tk.Frame(header, bg=t["panel"])
-        left.pack(side="left", padx=16)
+        left.pack(side="left", padx=px(16))
         if self.logo_image is not None:
-            tk.Label(left, image=self.logo_image, bg=t["panel"]).pack(side="left", pady=6)
+            tk.Label(left, image=self.logo_image, bg=t["panel"]).pack(side="left", pady=px(4))
         titles = tk.Frame(left, bg=t["panel"])
-        titles.pack(side="left", padx=10)
+        titles.pack(side="left", padx=px(10))
         tk.Label(titles, text=APP_NAME, bg=t["panel"], fg=t["text"], font=t.font(15, True)).pack(anchor="w")
         tk.Label(titles, text="录音 · 离线转写 · 会议纪要与需求提取", bg=t["panel"], fg=t["muted"],
                  font=t.font(9)).pack(anchor="w")
 
         right = tk.Frame(header, bg=t["panel"])
-        right.pack(side="right", padx=16)
+        right.pack(side="right", padx=px(16))
         self.theme_btn = RoundButton(right, t, "◐ 主题", self.toggle_theme, kind="ghost", height=32, font_size=9)
         self.theme_btn.pack(side="right")
-        RoundButton(right, t, "⚙ 设置", self.open_settings, kind="ghost", height=32, font_size=9).pack(side="right", padx=8)
+        RoundButton(right, t, "⚙ 设置", self.open_settings, kind="ghost", height=32, font_size=9).pack(side="right", padx=px(8))
         self.model_chip = Chip(right, t, "", tone="muted", bg=t["panel"])
-        self.model_chip.pack(side="right", padx=8)
+        self.model_chip.pack(side="right", padx=px(8))
 
         separator(self.root, t).pack(fill="x")
 
         body = tk.Frame(self.root, bg=t["bg"])
         body.pack(fill="both", expand=True)
 
-        self.sidebar = tk.Frame(body, bg=t["panel"], width=320)
+        self.sidebar = tk.Frame(body, bg=t["panel"], width=px(320))
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
         self._build_sidebar()
 
-        self.detail = DetailView(body, self)
-        self.detail.pack(side="left", fill="both", expand=True)
-
-        self.empty = tk.Frame(body, bg=t["panel"])
+        # The detail view and the empty state share one right-hand container so the
+        # sidebar always stays visible.
+        self.content = tk.Frame(body, bg=t["panel"])
+        self.content.pack(side="left", fill="both", expand=True)
+        self.detail = DetailView(self.content, self)
+        self.empty = tk.Frame(self.content, bg=t["panel"])
         self._build_empty_state()
         self.empty.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.detail.pack_forget()
 
-        status = tk.Frame(self.root, bg=t["panel2"], height=28)
+        status = tk.Frame(self.root, bg=t["panel2"], height=px(28))
         status.pack(fill="x")
         status.pack_propagate(False)
         self.status_label = tk.Label(status, text="就绪", bg=t["panel2"], fg=t["muted"], font=t.font(9), anchor="w")
-        self.status_label.pack(side="left", padx=16)
+        self.status_label.pack(side="left", padx=px(16))
         self.toast_label = tk.Label(status, text="", bg=t["panel2"], fg=t["accent"], font=t.font(9), anchor="e")
-        self.toast_label.pack(side="right", padx=16)
+        self.toast_label.pack(side="right", padx=px(16))
 
     def _build_sidebar(self) -> None:
         t = self.theme
-        pad = 14
+        pad = px(14)
         top = tk.Frame(self.sidebar, bg=t["panel"])
-        top.pack(fill="x", padx=pad, pady=(14, 8))
+        top.pack(fill="x", padx=pad, pady=(px(14), px(8)))
         self.new_btn = RoundButton(top, t, "＋ 新建会议", self.new_meeting, kind="primary", height=38, font_size=11)
         self.new_btn.pack(fill="x")
 
         search_wrap = tk.Frame(self.sidebar, bg=t["panel"])
-        search_wrap.pack(fill="x", padx=pad, pady=(4, 8))
+        search_wrap.pack(fill="x", padx=pad, pady=(px(4), px(8)))
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *_: self._debounce_search())
         self.search_entry = PlaceholderEntry(search_wrap, t, "搜索会议、纪要或逐字稿…", self.search_var, font_size=10)
-        self.search_entry.pack(fill="x", ipady=6)
+        self.search_entry.pack(fill="x", ipady=px(6))
 
         tk.Label(self.sidebar, text="会议记录", bg=t["panel"], fg=t["muted"], font=t.font(9), anchor="w").pack(
             fill="x", padx=pad)
 
         self.list_scroll = ScrollFrame(self.sidebar, t, bg=t["panel"])
-        self.list_scroll.pack(fill="both", expand=True, padx=0, pady=(4, 0))
+        self.list_scroll.pack(fill="both", expand=True, padx=0, pady=(px(4), 0))
 
         self.sidebar_footer = tk.Label(self.sidebar, text="", bg=t["panel"], fg=t["muted"], font=t.font(9),
                                        anchor="w", justify="left")
-        self.sidebar_footer.pack(fill="x", padx=pad, pady=10)
+        self.sidebar_footer.pack(fill="x", padx=pad, pady=px(10))
 
     def _build_empty_state(self) -> None:
         t = self.theme
         holder = tk.Frame(self.empty, bg=t["panel"])
         holder.place(relx=0.5, rely=0.42, anchor="center")
-        if self.logo_image is not None:
-            tk.Label(holder, image=self.logo_image, bg=t["panel"]).pack(pady=(0, 12))
+        logo = self.logo_big or self.logo_image
+        if logo is not None:
+            tk.Label(holder, image=logo, bg=t["panel"]).pack(pady=(0, px(12)))
         tk.Label(holder, text="开始记录一场会议", bg=t["panel"], fg=t["text"], font=t.font(16, True)).pack()
         tk.Label(holder, text="录音结束后自动离线转写，并整理出摘要、决议、需求与待办。",
-                 bg=t["panel"], fg=t["muted"], font=t.font(10)).pack(pady=(8, 18))
+                 bg=t["panel"], fg=t["muted"], font=t.font(10)).pack(pady=(px(8), px(18)))
         RoundButton(holder, t, "＋ 新建会议", self.new_meeting, kind="primary", height=40, font_size=11).pack()
 
     # --------------------------------------------------------------- startup
@@ -321,8 +340,10 @@ class MeetingApp:
             try:
                 self.asr.load(size, log_cb=lambda m: self.root.after(0, lambda: self.status(m)))
                 self.root.after(0, self.update_model_chip)
+                self.root.after(0, lambda: self.status("模型已就绪，可以开始录音"))
             except Exception as exc:  # noqa: BLE001
                 log.warning("prefetch failed: %s", exc)
+                self.root.after(0, lambda: self.status("模型加载失败，可在设置中重新下载"))
         threading.Thread(target=work, name="prefetch", daemon=True).start()
 
     def update_model_chip(self) -> None:
@@ -368,7 +389,7 @@ class MeetingApp:
         if not data.get("meta"):
             return
         self.empty.place_forget()
-        self.detail.pack(side="left", fill="both", expand=True)
+        self.detail.pack(fill="both", expand=True)
         self.detail.show(data)
         self.refresh_list()
 
@@ -766,20 +787,20 @@ class _TextPrompt(tk.Toplevel):
         self.configure(bg=t["panel"])
         self.transient(app.root)
         self.resizable(False, False)
-        frame = tk.Frame(self, bg=t["panel"], padx=22, pady=18)
+        frame = tk.Frame(self, bg=t["panel"], padx=px(22), pady=px(18))
         frame.pack(fill="both", expand=True)
         tk.Label(frame, text=label, bg=t["panel"], fg=t["text"], font=t.font(10)).pack(anchor="w")
         self.var = tk.StringVar(value=initial)
         entry = tk.Entry(frame, textvariable=self.var, bg=t["panel2"], fg=t["text"], insertbackground=t["text"],
                          relief="flat", bd=0, font=t.font(11), width=38,
                          highlightthickness=1, highlightbackground=t["border"], highlightcolor=t["accent"])
-        entry.pack(fill="x", ipady=7, pady=(8, 16))
+        entry.pack(fill="x", ipady=px(7), pady=(px(8), px(16)))
         entry.focus_set()
         entry.select_range(0, "end")
         buttons = tk.Frame(frame, bg=t["panel"])
         buttons.pack(fill="x")
         RoundButton(buttons, t, "确定", self._ok, kind="primary", height=32, font_size=10).pack(side="right")
-        RoundButton(buttons, t, "取消", self._cancel, kind="ghost", height=32, font_size=10).pack(side="right", padx=8)
+        RoundButton(buttons, t, "取消", self._cancel, kind="ghost", height=32, font_size=10).pack(side="right", padx=px(8))
         entry.bind("<Return>", lambda e: self._ok())
         self.bind("<Escape>", lambda e: self._cancel())
         self.update_idletasks()
@@ -796,3 +817,6 @@ class _TextPrompt(tk.Toplevel):
     def _cancel(self) -> None:
         self.result = None
         self.destroy()
+
+
+

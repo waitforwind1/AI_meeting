@@ -1,4 +1,4 @@
-"""Settings dialog: model, recognition, audio, AI refinement and storage."""
+﻿"""Settings dialog: model, recognition, audio, AI refinement and storage."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from ..audio import list_input_devices, list_loopback_devices
 from ..config import human_size
 from ..models import MODELS, ModelDownloader
 from ..minutes import ping_llm
-from .theme import Theme
+from .theme import Theme, logical_screen, px
 from .widgets import Card, RoundButton, ScrollFrame, separator
 
 LANGUAGES = {"中文（推荐）": "zh", "自动检测": "auto"}
@@ -40,8 +40,8 @@ class SettingsDialog(tk.Toplevel):
         self._build()
         self.update_idletasks()
         root = app.root
-        width = min(760, root.winfo_screenwidth() - 80)
-        height = min(720, root.winfo_screenheight() - 80)
+        screen_w, screen_h = logical_screen(root)
+        width, height = px(min(760, screen_w - 80)), px(min(720, screen_h - 80))
         self.geometry(
             f"{width}x{height}+{max(0, root.winfo_rootx() + (root.winfo_width() - width) // 2)}"
             f"+{max(0, root.winfo_rooty() + (root.winfo_height() - height) // 2)}"
@@ -52,22 +52,22 @@ class SettingsDialog(tk.Toplevel):
     # ------------------------------------------------------------------ build
     def _build(self) -> None:
         t = self.theme
-        header = tk.Frame(self, bg=t["panel"], padx=24, pady=14)
+        header = tk.Frame(self, bg=t["panel"], padx=px(24), pady=px(14))
         header.pack(fill="x")
         tk.Label(header, text="设置", bg=t["panel"], fg=t["text"], font=t.font(16, True)).pack(side="left")
         tk.Label(header, text="所有配置保存在本地 data/settings.json", bg=t["panel"], fg=t["muted"],
                  font=t.font(9)).pack(side="left", padx=12)
 
-        bottom = tk.Frame(self, bg=t["panel"], padx=24, pady=12)
+        bottom = tk.Frame(self, bg=t["panel"], padx=px(24), pady=px(12))
         bottom.pack(side="bottom", fill="x")
-        separator(bottom, t).pack(fill="x", pady=(0, 12))
+        separator(bottom, t).pack(fill="x", pady=(0, px(12)))
         RoundButton(bottom, t, "保存", self._save, kind="primary", height=36, font_size=10, width=110).pack(side="right")
         RoundButton(bottom, t, "取消", self._cancel_close, kind="ghost", height=36, font_size=10).pack(side="right", padx=10)
 
         self.scroll = ScrollFrame(self, t, bg=t["bg"])
         self.scroll.pack(fill="both", expand=True)
         body = self.scroll.body
-        pad = dict(fill="x", padx=22, pady=(0, 14))
+        pad = dict(fill="x", padx=px(22), pady=(0, px(14)))
 
         self._model_section(body).pack(**pad)
         self._recognition_section(body).pack(**pad)
@@ -79,9 +79,9 @@ class SettingsDialog(tk.Toplevel):
         t = self.theme
         card = Card(parent, t, padding=16)
         head = tk.Frame(card.body, bg=t["card"])
-        head.pack(fill="x", pady=(0, 8))
+        head.pack(fill="x", pady=(0, px(8)))
         bar = tk.Frame(head, bg=t["accent"], width=3, height=16)
-        bar.pack(side="left", padx=(0, 8))
+        bar.pack(side="left", padx=(0, px(8)))
         tk.Label(head, text=title, bg=t["card"], fg=t["text"], font=t.font(12, True)).pack(side="left")
         if subtitle:
             tk.Label(head, text=subtitle, bg=t["card"], fg=t["muted"], font=t.font(9)).pack(side="left", padx=10)
@@ -96,7 +96,7 @@ class SettingsDialog(tk.Toplevel):
         t = self.theme
         card = self._section(parent, "语音识别模型", "离线运行，首次使用需下载")
         row = tk.Frame(card.body, bg=t["card"])
-        row.pack(fill="x", pady=2)
+        row.pack(fill="x", pady=px(2))
         self._label(row, "当前模型", 10).pack(side="left")
         self.model_var = tk.StringVar()
         self.model_combo = ttk.Combobox(row, state="readonly", width=28, font=t.font(9))
@@ -104,20 +104,20 @@ class SettingsDialog(tk.Toplevel):
         self.model_combo["values"] = [MODELS[k]["label"] for k in keys]
         index = keys.index(str(self.cfg.get("model_size", "small"))) if str(self.cfg.get("model_size", "small")) in keys else 2
         self.model_combo.current(index)
-        self.model_combo.pack(side="left", padx=8)
+        self.model_combo.pack(side="left", padx=px(8))
         self.model_combo.bind("<<ComboboxSelected>>", lambda e: self._update_model_state())
         self.model_state = tk.Label(row, text="", bg=t["card"], fg=t["muted"], font=t.font(9))
-        self.model_state.pack(side="left", padx=10)
+        self.model_state.pack(side="left", padx=px(10))
 
         row2 = tk.Frame(card.body, bg=t["card"])
-        row2.pack(fill="x", pady=(10, 0))
+        row2.pack(fill="x", pady=(px(10), 0))
         self.download_btn = RoundButton(row2, t, "下载模型", self._download_model, kind="primary", height=30, font_size=9)
         self.download_btn.pack(side="left")
-        RoundButton(row2, t, "删除模型", self._delete_model, kind="ghost", height=30, font_size=9).pack(side="left", padx=8)
+        RoundButton(row2, t, "删除模型", self._delete_model, kind="ghost", height=30, font_size=9).pack(side="left", padx=px(8))
         RoundButton(row2, t, "打开模型目录", self._open_models, kind="ghost", height=30, font_size=9).pack(side="left")
         self.model_note = tk.Label(card.body, text="", bg=t["card"], fg=t["muted"], font=t.font(9), anchor="w",
-                                   justify="left", wraplength=620)
-        self.model_note.pack(fill="x", pady=(8, 0))
+                                   justify="left", wraplength=px(620))
+        self.model_note.pack(fill="x", pady=(px(8), 0))
         self.model_bar = ttk.Progressbar(card.body, orient="horizontal", mode="determinate", maximum=100)
         self._update_model_state()
         return card
@@ -126,7 +126,7 @@ class SettingsDialog(tk.Toplevel):
         t = self.theme
         card = self._section(parent, "识别设置")
         row = tk.Frame(card.body, bg=t["card"])
-        row.pack(fill="x", pady=2)
+        row.pack(fill="x", pady=px(2))
         self._label(row, "识别语言", 10).pack(side="left")
         self.lang_var = tk.StringVar(value={v: k for k, v in LANGUAGES.items()}.get(
             str(self.cfg.get("language", "zh")), "中文（推荐）"))
@@ -134,12 +134,12 @@ class SettingsDialog(tk.Toplevel):
                      font=t.font(9)).pack(side="left", padx=8)
 
         row2 = tk.Frame(card.body, bg=t["card"])
-        row2.pack(fill="x", pady=(10, 0))
+        row2.pack(fill="x", pady=(px(10), 0))
         self._label(row2, "提示词", 10).pack(side="left", anchor="n", pady=4)
         self.prompt_var = tk.StringVar(value=str(self.cfg.get("initial_prompt", "")))
         tk.Entry(row2, textvariable=self.prompt_var, bg=t["panel2"], fg=t["text"], insertbackground=t["text"],
                  relief="flat", bd=0, font=t.font(9), highlightthickness=1, highlightbackground=t["border"],
-                 highlightcolor=t["accent"]).pack(side="left", fill="x", expand=True, padx=8, ipady=5)
+                 highlightcolor=t["accent"]).pack(side="left", fill="x", expand=True, padx=px(8), ipady=px(5))
         tk.Label(card.body, text="提示词会引导模型输出简体中文和标点，可留空。", bg=t["card"], fg=t["muted"],
                  font=t.font(9), anchor="w").pack(fill="x", pady=(4, 0))
 
@@ -149,12 +149,12 @@ class SettingsDialog(tk.Toplevel):
         self.glossary_var = tk.StringVar(value=str(self.cfg.get("glossary", "")))
         tk.Entry(row4, textvariable=self.glossary_var, bg=t["panel2"], fg=t["text"], insertbackground=t["text"],
                  relief="flat", bd=0, font=t.font(9), highlightthickness=1, highlightbackground=t["border"],
-                 highlightcolor=t["accent"]).pack(side="left", fill="x", expand=True, padx=8, ipady=5)
+                 highlightcolor=t["accent"]).pack(side="left", fill="x", expand=True, padx=px(8), ipady=px(5))
         tk.Label(card.body, text="格式：错词=正确词，用逗号分隔（例如 代办=待办,介面=界面）。", bg=t["card"],
                  fg=t["muted"], font=t.font(9), anchor="w").pack(fill="x", pady=(4, 0))
 
         row3 = tk.Frame(card.body, bg=t["card"])
-        row3.pack(fill="x", pady=(12, 0))
+        row3.pack(fill="x", pady=(px(12), 0))
         self._label(row3, "解码强度", 10).pack(side="left")
         self.beam_var = tk.StringVar(value=str(int(self.cfg.get("beam_size", 5))))
         ttk.Combobox(row3, textvariable=self.beam_var, values=[str(i) for i in range(1, 9)], state="readonly",
@@ -171,7 +171,7 @@ class SettingsDialog(tk.Toplevel):
         t = self.theme
         card = self._section(parent, "音频输入")
         row = tk.Frame(card.body, bg=t["card"])
-        row.pack(fill="x", pady=2)
+        row.pack(fill="x", pady=px(2))
         self._label(row, "默认来源", 10).pack(side="left")
         self.source_var = tk.StringVar(value={v: k for k, v in SOURCES.items()}.get(
             str(self.cfg.get("audio_source", "mic")), "麦克风"))
@@ -179,7 +179,7 @@ class SettingsDialog(tk.Toplevel):
                      font=t.font(9)).pack(side="left", padx=8)
 
         row2 = tk.Frame(card.body, bg=t["card"])
-        row2.pack(fill="x", pady=(10, 0))
+        row2.pack(fill="x", pady=(px(10), 0))
         self._label(row2, "麦克风设备", 10).pack(side="left")
         self.inputs = list_input_devices()
         self.mic_var = tk.StringVar()
@@ -222,35 +222,35 @@ class SettingsDialog(tk.Toplevel):
         ttk.Checkbutton(card.body, text="启用 AI 精炼", variable=self.llm_enabled).pack(anchor="w")
 
         grid = tk.Frame(card.body, bg=t["card"])
-        grid.pack(fill="x", pady=(8, 0))
+        grid.pack(fill="x", pady=(px(8), 0))
         grid.columnconfigure(1, weight=1)
         self._label(grid, "接口地址", 10).grid(row=0, column=0, sticky="w", pady=3)
         self.base_var = tk.StringVar(value=str(self.cfg.get("llm_base_url", "")))
         tk.Entry(grid, textvariable=self.base_var, bg=t["panel2"], fg=t["text"], insertbackground=t["text"],
                  relief="flat", bd=0, font=t.font(9), highlightthickness=1, highlightbackground=t["border"],
-                 highlightcolor=t["accent"]).grid(row=0, column=1, sticky="ew", padx=8, ipady=4, pady=3)
+                 highlightcolor=t["accent"]).grid(row=0, column=1, sticky="ew", padx=px(8), ipady=px(4), pady=px(3))
 
         self._label(grid, "API Key", 10).grid(row=1, column=0, sticky="w", pady=3)
         self.key_var = tk.StringVar(value=str(self.cfg.get("llm_api_key", "")))
         tk.Entry(grid, textvariable=self.key_var, show="•", bg=t["panel2"], fg=t["text"], insertbackground=t["text"],
                  relief="flat", bd=0, font=t.font(9), highlightthickness=1, highlightbackground=t["border"],
-                 highlightcolor=t["accent"]).grid(row=1, column=1, sticky="ew", padx=8, ipady=4, pady=3)
+                 highlightcolor=t["accent"]).grid(row=1, column=1, sticky="ew", padx=px(8), ipady=px(4), pady=px(3))
 
         self._label(grid, "模型名", 10).grid(row=2, column=0, sticky="w", pady=3)
         self.llm_model_var = tk.StringVar(value=str(self.cfg.get("llm_model", "")))
         tk.Entry(grid, textvariable=self.llm_model_var, bg=t["panel2"], fg=t["text"], insertbackground=t["text"],
                  relief="flat", bd=0, font=t.font(9), highlightthickness=1, highlightbackground=t["border"],
-                 highlightcolor=t["accent"]).grid(row=2, column=1, sticky="ew", padx=8, ipady=4, pady=3)
+                 highlightcolor=t["accent"]).grid(row=2, column=1, sticky="ew", padx=px(8), ipady=px(4), pady=px(3))
 
         row = tk.Frame(card.body, bg=t["card"])
-        row.pack(fill="x", pady=(10, 0))
+        row.pack(fill="x", pady=(px(10), 0))
         RoundButton(row, t, "测试连接", self._test_llm, kind="ghost", height=28, font_size=9).pack(side="left")
         self.llm_status = tk.Label(row, text="", bg=t["card"], fg=t["muted"], font=t.font(9))
         self.llm_status.pack(side="left", padx=10)
         self.llm_auto = tk.BooleanVar(value=bool(self.cfg.get("llm_auto", False)))
         ttk.Checkbutton(card.body, text="转写完成后自动调用 AI 精炼", variable=self.llm_auto).pack(anchor="w", pady=(8, 0))
         tk.Label(card.body, text="支持 DeepSeek、通义千问、Kimi、Ollama 等 OpenAI 兼容接口；不填则完全离线，仅用本地规则。",
-                 bg=t["card"], fg=t["muted"], font=t.font(9), anchor="w", justify="left", wraplength=620).pack(
+                 bg=t["card"], fg=t["muted"], font=t.font(9), anchor="w", justify="left", wraplength=px(620)).pack(
             fill="x", pady=(6, 0))
         return card
 
@@ -258,12 +258,12 @@ class SettingsDialog(tk.Toplevel):
         t = self.theme
         card = self._section(parent, "存储与外观")
         row = tk.Frame(card.body, bg=t["card"])
-        row.pack(fill="x", pady=2)
+        row.pack(fill="x", pady=px(2))
         self._label(row, "数据目录", 10).pack(side="left")
         self.data_var = tk.StringVar(value=str(self.cfg.get("data_dir") or self.cfg.data_dir))
         tk.Entry(row, textvariable=self.data_var, bg=t["panel2"], fg=t["text"], insertbackground=t["text"],
                  relief="flat", bd=0, font=t.font(9), highlightthickness=1, highlightbackground=t["border"],
-                 highlightcolor=t["accent"]).pack(side="left", fill="x", expand=True, padx=8, ipady=4)
+                 highlightcolor=t["accent"]).pack(side="left", fill="x", expand=True, padx=px(8), ipady=px(4))
         RoundButton(row, t, "选择", self._pick_dir, kind="ghost", height=28, font_size=9).pack(side="left")
 
         row2 = tk.Frame(card.body, bg=t["card"])
@@ -274,7 +274,7 @@ class SettingsDialog(tk.Toplevel):
                  fg=t["muted"], font=t.font(9)).pack(side="left", padx=10)
 
         row3 = tk.Frame(card.body, bg=t["card"])
-        row3.pack(fill="x", pady=(10, 0))
+        row3.pack(fill="x", pady=(px(10), 0))
         self._label(row3, "界面主题", 10).pack(side="left")
         self.theme_var = tk.StringVar(value={v: k for k, v in THEMES.items()}.get(str(self.cfg.get("theme", "dark")), "深色"))
         ttk.Combobox(row3, textvariable=self.theme_var, values=list(THEMES), state="readonly", width=10,
@@ -434,3 +434,4 @@ class SettingsDialog(tk.Toplevel):
         except tk.TclError:
             pass
         self.destroy()
+

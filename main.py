@@ -51,6 +51,13 @@ def main() -> int:
     _setup_logging(cfg)
     log = logging.getLogger("appmeeting.main")
 
+    if "--selftest" in sys.argv:
+        from appmeeting.selftest import run
+
+        index = sys.argv.index("--selftest")
+        audio = sys.argv[index + 1] if len(sys.argv) > index + 1 else None
+        return run(audio)
+
     import tkinter as tk
     from tkinter import messagebox
 

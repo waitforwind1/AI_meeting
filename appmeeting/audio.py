@@ -111,6 +111,7 @@ class StreamingWav:
         self.channels = int(channels)
         self.sampwidth = int(sampwidth)
         self.frames = 0
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self._fh = open(self.path, "wb")
         self._last_flush = time.time()
         self._write_header()
@@ -325,11 +326,15 @@ class Recorder:
                 continue
             writer = writers.get(kind)
             if writer is None:
-                if kind == "mic":
-                    writer = StreamingWav(self.mic_path, self.mic_rate, 1)
-                elif kind == "sys":
-                    writer = StreamingWav(self.sys_path, LOOPBACK_RATE, 1)
-                else:
+                try:
+                    if kind == "mic":
+                        writer = StreamingWav(self.mic_path, self.mic_rate, 1)
+                    elif kind == "sys":
+                        writer = StreamingWav(self.sys_path, LOOPBACK_RATE, 1)
+                    else:
+                        continue
+                except OSError as exc:
+                    log.warning("cannot open %s track: %s", kind, exc)
                     continue
                 writers[kind] = writer
             if samples.dtype.kind == "f":
@@ -476,4 +481,5 @@ def write_wav_int16(path: str | Path, samples: np.ndarray, rate: int = SAMPLE_RA
     payload = np.ascontiguousarray(np.clip(samples, -1.0, 1.0) * 32767.0, dtype="<i2")
     with StreamingWav(path, rate, 1) as writer:
         writer.write(payload)
+
 

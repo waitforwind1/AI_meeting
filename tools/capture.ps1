@@ -4,6 +4,10 @@
 )
 
 Add-Type -AssemblyName System.Drawing
+try {
+    Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class DpiAware{[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();}'
+    [void][DpiAware]::SetProcessDPIAware()
+} catch { }
 Add-Type @"
 using System;
 using System.Text;
